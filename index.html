@@ -80,6 +80,30 @@
       </div>
     </header>
 
+    <!-- Year-Month Heading (Outside & Above Calendar Panel) -->
+    <div class="calendar-title-bar">
+      <div class="calendar-title-group">
+        <h2 class="calendar-month-label" id="calendarMonthLabel"></h2>
+        <div class="month-nav-group">
+          <button type="button" class="cal-arrow-btn" id="calPrevBtn" aria-label="前へ移動">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6"/>
+            </svg>
+          </button>
+          <button type="button" class="cal-arrow-btn" id="calNextBtn" aria-label="次へ移動">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="cal-mode-switch" role="group" aria-label="カレンダー表示切替">
+        <button type="button" class="cal-mode-btn is-active" id="modeWeekBtn" data-mode="week">週</button>
+        <button type="button" class="cal-mode-btn" id="modeMonthBtn" data-mode="month">月</button>
+      </div>
+    </div>
+
     <!-- Calendar Panel (Year Scroll + Week/Month View) -->
     <section class="calendar-panel" id="calendarPanel" aria-label="カレンダー">
       <div class="year-bar">
@@ -94,27 +118,6 @@
             <path d="M9 18l6-6-6-6"/>
           </svg>
         </button>
-      </div>
-
-      <div class="calendar-meta-row">
-        <div class="month-nav-group">
-          <button type="button" class="cal-arrow-btn" id="calPrevBtn" aria-label="前へ移動">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M15 18l-6-6 6-6"/>
-            </svg>
-          </button>
-          <span class="calendar-month-label" id="calendarMonthLabel"></span>
-          <button type="button" class="cal-arrow-btn" id="calNextBtn" aria-label="次へ移動">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M9 18l6-6-6-6"/>
-            </svg>
-          </button>
-        </div>
-
-        <div class="cal-mode-switch" role="group" aria-label="カレンダー表示切替">
-          <button type="button" class="cal-mode-btn is-active" id="modeWeekBtn" data-mode="week">週</button>
-          <button type="button" class="cal-mode-btn" id="modeMonthBtn" data-mode="month">月</button>
-        </div>
       </div>
 
       <div class="weekday-row" id="weekdayRow" aria-hidden="true"></div>

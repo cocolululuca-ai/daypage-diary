@@ -1,5 +1,5 @@
 /* Daypage Diary PWA Service Worker — Strict Offline-First, Zero External Requests */
-const CACHE_NAME = 'daypage-diary-v1';
+const CACHE_NAME = 'daypage-diary-v2';
 
 const PRECACHE_ASSETS = [
   './',

@@ -773,7 +773,7 @@
 
   function autoResizeComposer() {
     els.composerInput.style.height = 'auto';
-    const nextHeight = Math.min(132, Math.max(36, els.composerInput.scrollHeight));
+    const nextHeight = Math.min(144, Math.max(40, els.composerInput.scrollHeight));
     els.composerInput.style.height = nextHeight + 'px';
   }
 
