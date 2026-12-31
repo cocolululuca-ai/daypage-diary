@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+
+  <title>Daypage 日記</title>
+  <meta name="description" content="完全オフライン・端末内保存（IndexedDB）でプライバシーを守る個人用シンプル日記アプリ">
+  <meta name="theme-color" content="#000000" id="themeColorMeta">
+
+  <!-- iPhone / iOS Home Screen Standalone PWA -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" id="statusBarMeta">
+  <meta name="apple-mobile-web-app-title" content="日記">
+  <meta name="format-detection" content="telephone=no">
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+
+  <!-- Prevent theme flash on startup using local-only preference -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('daypage_theme');
+        var theme = saved === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        var tc = document.getElementById('themeColorMeta');
+        if (tc) tc.setAttribute('content', theme === 'light' ? '#F4F4F6' : '#000000');
+        var sb = document.getElementById('statusBarMeta');
+        if (sb) sb.setAttribute('content', theme === 'light' ? 'default' : 'black-translucent');
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Top Navigation Bar -->
+    <header class="top-header" role="banner">
+      <div class="header-left">
+        <button type="button" class="icon-btn" id="prevDayBtn" aria-label="前の日">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="nextDayBtn" aria-label="次の日">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="header-center">
+        <button type="button" class="today-btn" id="todayBtn">今日</button>
+      </div>
+
+      <div class="header-right">
+        <button type="button" class="icon-btn" id="calendarToggleBtn" aria-label="月カレンダー切替" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4.5" width="18" height="16.5" rx="3"/>
+            <path d="M8 2.5v4M16 2.5v4M3 9.5h18"/>
+            <circle cx="8.5" cy="14" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="12" cy="14" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="15.5" cy="14" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="8.5" cy="17.5" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="12" cy="17.5" r="1" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="settingsBtn" aria-label="設定を開く">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.2"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Calendar Panel (Year Scroll + Week/Month View) -->
+    <section class="calendar-panel" id="calendarPanel" aria-label="カレンダー">
+      <div class="year-bar">
+        <button type="button" class="year-nav-btn" id="prevYearBtn" aria-label="前年">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+        <div class="year-strip" id="yearStrip" role="tablist" aria-label="年を選択"></div>
+        <button type="button" class="year-nav-btn" id="nextYearBtn" aria-label="翌年">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="calendar-meta-row">
+        <div class="month-nav-group">
+          <button type="button" class="cal-arrow-btn" id="calPrevBtn" aria-label="前へ移動">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6"/>
+            </svg>
+          </button>
+          <span class="calendar-month-label" id="calendarMonthLabel"></span>
+          <button type="button" class="cal-arrow-btn" id="calNextBtn" aria-label="次へ移動">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="cal-mode-switch" role="group" aria-label="カレンダー表示切替">
+          <button type="button" class="cal-mode-btn is-active" id="modeWeekBtn" data-mode="week">週</button>
+          <button type="button" class="cal-mode-btn" id="modeMonthBtn" data-mode="month">月</button>
+        </div>
+      </div>
+
+      <div class="weekday-row" id="weekdayRow" aria-hidden="true"></div>
+      <div class="calendar-grid" id="calendarGrid" role="grid" aria-label="日付選択"></div>
+    </section>
+
+    <!-- Scrollable Diary Content -->
+    <main class="feed-scroll" id="feedScroll">
+      <div class="day-heading">
+        <div class="day-heading-main">
+          <div class="day-heading-date-row">
+            <span class="day-heading-date" id="dayHeadingDate"></span>
+            <span class="relative-badge" id="relativeBadge" hidden></span>
+          </div>
+          <h1 class="day-heading-weekday" id="dayHeadingWeekday"></h1>
+        </div>
+        <span class="day-entry-count" id="dayEntryCount"></span>
+      </div>
+
+      <!-- Same Month/Day Past-Year Throwback Section -->
+      <section class="throwback-section" id="throwbackSection" hidden aria-label="この日の振り返り"></section>
+
+      <!-- Entries Feed -->
+      <div class="entry-list" id="entryList" role="list"></div>
+
+      <!-- Empty State -->
+      <div class="empty-state" id="emptyState" hidden>
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+        </div>
+        <p class="empty-title">この日の記録はまだありません</p>
+        <p class="empty-desc">下の入力欄から、今の気持ちや<br>ちょっとしたメモを残せます。</p>
+      </div>
+    </main>
+
+    <!-- Bottom Composer Dock -->
+    <footer class="composer-dock" id="composerDock">
+      <div class="composer-target-hint" id="composerTargetHint" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4.5" width="18" height="16.5" rx="3"/>
+          <path d="M8 2.5v4M16 2.5v4M3 9.5h18"/>
+        </svg>
+        <span id="composerTargetText"></span>
+      </div>
+      <form class="composer-form" id="composerForm" autocomplete="off">
+        <label for="composerInput" class="sr-only">日記を入力</label>
+        <textarea
+          id="composerInput"
+          class="composer-input"
+          rows="1"
+          placeholder="今、何を考えていますか？"
+          enterkeyhint="enter"
+        ></textarea>
+        <button type="submit" class="send-btn" id="sendBtn" aria-label="記録を送信" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19V5"/>
+            <path d="M6 11l6-6 6 6"/>
+          </svg>
+        </button>
+      </form>
+    </footer>
+  </div>
+
+  <!-- Edit Entry Sheet -->
+  <div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" hidden>
+    <div class="sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <button type="button" class="sheet-action-btn is-secondary" id="editCancelBtn">キャンセル</button>
+        <h2 class="sheet-title" id="editModalTitle">記録を編集</h2>
+        <button type="button" class="sheet-action-btn is-primary" id="editSaveBtn">保存</button>
+      </div>
+      <div class="edit-meta-row">
+        <span class="edit-date-label" id="editDateLabel"></span>
+        <label class="edit-time-wrap">
+          <span class="edit-time-label">時刻</span>
+          <input type="time" class="edit-time-input" id="editTimeInput" required>
+        </label>
+      </div>
+      <label for="editTextarea" class="sr-only">記録の本文</label>
+      <textarea class="edit-textarea" id="editTextarea" placeholder="記録を入力..."></textarea>
+      <div class="edit-footer-actions">
+        <button type="button" class="edit-delete-link" id="editDeleteBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            <path d="M10 11v6M14 11v6"/>
+          </svg>
+          削除
+        </button>
+        <span class="edit-char-count" id="editCharCount">0文字</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Long-Press / Menu Action Sheet -->
+  <div class="modal-backdrop" id="actionModal" role="dialog" aria-modal="true" aria-label="記録の操作" hidden>
+    <div class="action-sheet">
+      <div class="action-group">
+        <div class="action-preview">
+          <div class="action-preview-time" id="actionPreviewTime"></div>
+          <div class="action-preview-text" id="actionPreviewText"></div>
+        </div>
+        <button type="button" class="action-item" id="actionEditBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          編集する
+        </button>
+        <button type="button" class="action-item" id="actionCopyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          コピーする
+        </button>
+        <button type="button" class="action-item is-danger" id="actionDeleteBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          </svg>
+          削除する
+        </button>
+      </div>
+      <div class="action-group">
+        <button type="button" class="action-item is-cancel" id="actionCancelBtn">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Sheet -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
+    <div class="sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="settingsModalTitle">設定</h2>
+        <button type="button" class="sheet-action-btn is-primary" id="settingsCloseBtn">完了</button>
+      </div>
+
+      <!-- Theme Switch -->
+      <div class="settings-group">
+        <div class="settings-group-label">外観</div>
+        <div class="settings-card">
+          <div class="theme-segment" role="radiogroup" aria-label="テーマ選択">
+            <button type="button" class="theme-option" id="themeDarkBtn" role="radio" aria-checked="true" data-theme-value="dark">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+              ダークモード
+            </button>
+            <button type="button" class="theme-option" id="themeLightBtn" role="radio" aria-checked="false" data-theme-value="light">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+              </svg>
+              ライトモード
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calendar Preference -->
+      <div class="settings-group">
+        <div class="settings-group-label">カレンダー</div>
+        <div class="settings-card">
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-title">週の始まり</div>
+              <div class="settings-row-desc">カレンダーの左端の曜日</div>
+            </div>
+            <div class="mini-segment" role="group" aria-label="週の始まり">
+              <button type="button" class="mini-segment-btn" id="weekStartSunBtn" data-week-start="0">日曜</button>
+              <button type="button" class="mini-segment-btn" id="weekStartMonBtn" data-week-start="1">月曜</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Backup & Restore -->
+      <div class="settings-group">
+        <div class="settings-group-label">バックアップ・データ管理</div>
+        <div class="settings-card">
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <div class="stat-value" id="statTotalEntries">0</div>
+              <div class="stat-label">総記録数</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-value" id="statTotalDays">0</div>
+              <div class="stat-label">記録した日数</div>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-title">最終バックアップ</div>
+            <div class="settings-row-desc" id="statLastBackup">未実施</div>
+          </div>
+          <button type="button" class="settings-btn-row" id="exportJsonBtn">
+            <span class="settings-btn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <path d="M7 10l5 5 5-5"/>
+                <path d="M12 15V3"/>
+              </svg>
+            </span>
+            <span class="settings-btn-content">
+              <span class="settings-btn-title">JSONファイルで書き出し（保存）</span>
+              <span class="settings-btn-sub">すべての記録を端末のファイルへ保存</span>
+            </span>
+            <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6"/>
+            </svg>
+          </button>
+          <button type="button" class="settings-btn-row" id="importJsonBtn">
+            <span class="settings-btn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <path d="M17 8l-5-5-5 5"/>
+                <path d="M12 3v12"/>
+              </svg>
+            </span>
+            <span class="settings-btn-content">
+              <span class="settings-btn-title">JSONファイルから読み込み（復元）</span>
+              <span class="settings-btn-sub">保存したJSONから統合または置き換え</span>
+            </span>
+            <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6"/>
+            </svg>
+          </button>
+          <input type="file" id="importFileInput" accept=".json,application/json" hidden>
+        </div>
+      </div>
+
+      <!-- Privacy & Offline Status -->
+      <div class="settings-group">
+        <div class="settings-group-label">プライバシー・オフライン</div>
+        <div class="settings-card">
+          <div class="privacy-box">
+            <span class="status-pill" id="offlineStatusPill">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="offlineStatusText">オフライン準備中…</span>
+            </span>
+            <p class="privacy-text">
+              すべての記録はこの端末内（IndexedDB）にのみ保存されます。外部サーバーへの送信・広告・分析・トラッキングは一切ありません。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Danger Zone -->
+      <div class="settings-group">
+        <div class="settings-card">
+          <button type="button" class="settings-btn-row" id="clearAllBtn">
+            <span class="settings-btn-icon is-danger" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              </svg>
+            </span>
+            <span class="settings-btn-content">
+              <span class="settings-btn-title is-danger">すべての記録を削除</span>
+              <span class="settings-btn-sub">端末内の全データを初期化します（復元不可）</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Dialog -->
+  <div class="modal-backdrop dialog-backdrop" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc" hidden>
+    <div class="dialog-card">
+      <h3 class="dialog-title" id="confirmTitle">確認</h3>
+      <p class="dialog-desc" id="confirmDesc"></p>
+      <div class="dialog-row">
+        <button type="button" class="dialog-btn is-secondary" id="confirmCancelBtn">キャンセル</button>
+        <button type="button" class="dialog-btn is-danger" id="confirmOkBtn">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import JSON Preview Dialog -->
+  <div class="modal-backdrop dialog-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle" hidden>
+    <div class="dialog-card">
+      <h3 class="dialog-title" id="importTitle">バックアップの復元</h3>
+      <div class="dialog-info-box" id="importSummaryBox"></div>
+      <div class="dialog-stack">
+        <button type="button" class="dialog-btn is-primary" id="importMergeBtn">現在の記録に追加・統合（推奨）</button>
+        <button type="button" class="dialog-btn is-danger" id="importReplaceBtn">現在の記録をすべて置き換える</button>
+        <button type="button" class="dialog-btn is-ghost" id="importCancelBtn">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./db.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
